@@ -34,7 +34,7 @@ A single PowerShell script that updates the two downloaders SCrawler relies on, 
 
 `-ExecutionPolicy Bypass` applies only to that one run. If your system already allows local scripts, you can run `.\Update-SCrawler-Tools.ps1` directly in PowerShell.
 
-You can also right-click the script and choose **Run with PowerShell**, but the window closes as soon as it finishes, so you may not see the result.
+You can also right-click the script and choose **Run with PowerShell**. The window stays open at the end so you can read the result.
 
 ## Options
 
@@ -76,7 +76,7 @@ powershell -ExecutionPolicy Bypass -File "C:\Path\To\SCrawler\Update-SCrawler-To
 For each tool, the script:
 
 1. Compares the installed version with the latest release.
-2. Downloads the new version to a temporary folder and checks that it runs.
+2. Downloads the new version to a temporary folder, checks it against the SHA-256 checksum published with the release, and then checks that it runs.
 3. Backs up the current version in the `Environment` folder.
 4. Installs the new version, retrying if a file is temporarily locked. If that fails, it keeps the old version and reports the error.
 
@@ -97,6 +97,9 @@ Close SCrawler and any running downloads, then run the script again.
 
 **gallery-dl fails to download**
 Make sure you have the current version of this script. gallery-dl moved from GitHub to Codeberg, so copies from before December 2026 can no longer download it.
+
+**"Does not match the official checksum", or a checksum error**
+Nothing was installed and your existing version is unchanged. Run the script again. If it keeps happening, don't install that file by hand; check the project's release page for news.
 
 **Other download errors, or "not a valid executable"**
 Check your connection and try again later. GitHub or Codeberg may be temporarily unavailable, or the download may have been incomplete.
