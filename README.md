@@ -1,289 +1,109 @@
 # SCrawler Tools Update Script
 
-This script updates both **yt-dlp** (YouTube downloader) and **gallery-dl** (gallery downloader) in your SCrawler installation. It must be run from within the SCrawler directory where `SCrawler.exe` is located.
-
-## 🌟 Key Features
-
-- **Dual Tool Support**: Updates both yt-dlp and gallery-dl from their official releases (yt-dlp on GitHub, gallery-dl on Codeberg)
-- **Interactive Menu**: Choose which tool to update or update both at once
-- **Local Operation**: Works from within the SCrawler directory
-- **Auto-Detection**: Finds Environment folder automatically when run from SCrawler directory
-- **Versioned Backups**: Creates version-named backups before updating
-- **Safe Updates**: Validates downloads before replacing executables
-
-## Files Included
-
-- `Update-SCrawler-Tools.ps1` - Self-contained PowerShell script (single file solution)
-- `README.md` - This documentation
-
-## 📁 Installation Requirements
-
-**The script must be placed and run from within your SCrawler directory:**
-
-1. **Copy the script** to your SCrawler directory (same folder as `SCrawler.exe`)
-2. **Run from that location** - the script expects to find:
-   - `SCrawler.exe` in the current directory
-   - `Environment` folder with `yt-dlp.exe` and/or `gallery-dl.exe`
-
-**Directory Structure Required:**
-```
-YourSCrawlerFolder/
-├── SCrawler.exe                    ← Main application
-├── Update-SCrawler-Tools.ps1       ← This script (place here)
-├── Environment/
-│   ├── yt-dlp.exe                  ← YouTube downloader
-│   ├── gallery-dl.exe              ← Gallery downloader
-│   └── [other tools...]
-└── [other SCrawler files...]
-```
-
-**Works with ANY SCrawler directory name:**
-- `SCrawler_2025.9.1.0_x64` ✅
-- `SCrawler_2025.10.5.0_x64` ✅
-- `MySCrawler` ✅
-- `VideoDownloader` ✅
-- `SCrawler-Updated` ✅
-- Any custom name! ✅
-
-## Usage
-
-### Method 1: Interactive Menu (Recommended)
-1. **Navigate to your SCrawler directory** (where `SCrawler.exe` is located)
-2. **Double-click** `Update-SCrawler-Tools.ps1` → Choose from menu
-3. **Or right-click** → "Run with PowerShell" → Choose from menu
-
-### Method 2: Direct Tool Selection
-1. **Open PowerShell in your SCrawler directory**
-2. **Run one of these commands:**
-```powershell
-# Update yt-dlp only
-.\Update-SCrawler-Tools.ps1 -Tool "yt-dlp"
-
-# Update gallery-dl only  
-.\Update-SCrawler-Tools.ps1 -Tool "gallery-dl"
-
-# Update both tools
-.\Update-SCrawler-Tools.ps1 -Tool "both"
-```
-
-### Method 3: With Additional Options
-```powershell
-# Force update without prompting
-.\Update-SCrawler-Tools.ps1 -Tool "yt-dlp" -Force
-
-# Run quietly (no colored output)
-.\Update-SCrawler-Tools.ps1 -Tool "gallery-dl" -Quiet
-
-# Specify custom environment path (rarely needed)
-.\Update-SCrawler-Tools.ps1 -EnvironmentPath ".\Environment"
-```
-
-### Method 4: From Command Prompt
-```cmd
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1"
-```
-
-## 🔧 Command-Line Arguments
-
-The script supports several command-line parameters for advanced usage:
-
-### Available Parameters
-
-| Parameter | Type | Description | Example |
-|-----------|------|-------------|---------|
-| `-Tool` | String | Specify which tool to update | `-Tool "yt-dlp"` |
-| `-Force` | Switch | Force update without prompting | `-Force` |
-| `-Quiet` | Switch | Minimal output (no colors/prompts) | `-Quiet` |
-| `-EnvironmentPath` | String | Custom path to Environment folder (relative to SCrawler directory) | `-EnvironmentPath ".\Environment"` |
-
-### Tool Options for `-Tool` Parameter
-- `"yt-dlp"` - Update YouTube downloader only
-- `"gallery-dl"` - Update gallery downloader only  
-- `"both"` - Update both tools
-- (omit parameter) - Show interactive menu
-
-## 📋 Usage Examples
-
-### Basic Usage
-```powershell
-# Interactive menu (recommended for most users)
-.\Update-SCrawler-Tools.ps1
-
-# Update specific tool
-.\Update-SCrawler-Tools.ps1 -Tool "yt-dlp"
-.\Update-SCrawler-Tools.ps1 -Tool "gallery-dl"
-
-# Update both tools
-.\Update-SCrawler-Tools.ps1 -Tool "both"
-```
-
-### Advanced Usage
-```powershell
-# Force update without user prompts
-.\Update-SCrawler-Tools.ps1 -Tool "yt-dlp" -Force
-.\Update-SCrawler-Tools.ps1 -Tool "both" -Force
-
-# Quiet mode (minimal output, no colors)
-.\Update-SCrawler-Tools.ps1 -Tool "gallery-dl" -Quiet
-.\Update-SCrawler-Tools.ps1 -Force -Quiet
-
-# Custom environment path
-.\Update-SCrawler-Tools.ps1 -EnvironmentPath ".\CustomEnvironment"
-
-# Combine multiple parameters
-.\Update-SCrawler-Tools.ps1 -Tool "both" -Force -Quiet
-```
-
-### Command Prompt Usage
-```cmd
-# Basic execution
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1"
-
-# With parameters
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1" -Tool "yt-dlp" -Force
-
-# Quiet mode from command prompt
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1" -Tool "both" -Force -Quiet
-```
-
-### Automation Examples
-```powershell
-# Batch file example (update_yt-dlp.bat)
-@echo off
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1" -Tool "yt-dlp" -Force
-pause
-
-# Scheduled task example
-powershell -ExecutionPolicy Bypass -File "Update-SCrawler-Tools.ps1" -Tool "both" -Force -Quiet
-
-# PowerShell script example
-.\Update-SCrawler-Tools.ps1 -Tool "gallery-dl" -Force -Quiet
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "Gallery-dl updated successfully"
-} else {
-    Write-Host "Update failed"
-}
-```
-
-## Features
-
-- ✅ **Dual Tool Support**: Updates both yt-dlp and gallery-dl
-- ✅ **Interactive Menu**: Choose which tool to update
-- ✅ **Version Checking**: Compares current version with the latest official release
-- ✅ **Safe Updates**: Creates backup before replacing the executable
-- ✅ **Validation**: Tests downloaded file before replacement
-- ✅ **Error Handling**: Comprehensive error messages and rollback
-- ✅ **Colored Output**: Easy-to-read status messages
-- ✅ **Flexible Options**: Force update, quiet mode, custom paths
-- ✅ **Interactive**: Prompts user before updating (unless -Force is used)
-
-## What the Script Does
-
-1. **Verifies Location**: Ensures it's running from within a SCrawler directory (looks for SCrawler.exe)
-2. **Shows Menu**: Interactive selection of tool to update (or runs directly if -Tool specified)
-3. **Checks Environment**: Verifies the Environment folder exists
-4. **Gets Current Version**: Runs `--version` on the selected tool
-5. **Fetches Latest**: Queries the GitHub API (yt-dlp) or Codeberg API (gallery-dl) for the latest release
-6. **Compares**: Determines if an update is needed
-7. **Updates (if needed)**:
-   - Downloads the latest executable from GitHub (yt-dlp) or Codeberg (gallery-dl)
-   - Tests the downloaded file
-   - Creates backup of current version
-   - Replaces with new version, retrying if a file is temporarily locked
-   - Reports success/failure
-
-## Safety Features
-
-- **Versioned Backups**: Current versions are backed up as `tool_backup.version.exe`
-  - Examples: `yt-dlp_backup.2025_09_26.exe`, `gallery-dl_backup.1_30_9.exe`
-  - Version numbers are cleaned for filenames (dots become underscores, 'v' prefix removed)
-- **Multiple Backup Retention**: Each update creates a new backup, preserving previous versions
-- **File Validation**: Downloaded files are tested before replacement
-- **Error Recovery**: If the new version cannot be installed, the old one is kept and the failure is reported; temporary files are cleaned up
-- **User Confirmation**: Interactive prompt before updating (unless forced)
-- **Tool Isolation**: Each tool is updated independently
-
-## 📁 Backup Management
-
-The script creates versioned backups to preserve previous versions:
-
-**Backup Naming Convention:**
-- `yt-dlp_backup.YYYY_MM_DD.exe` (e.g., `yt-dlp_backup.2025_09_26.exe`)
-- `gallery-dl_backup.X_Y_Z.exe` (e.g., `gallery-dl_backup.1_30_9.exe`)
-
-**Version Cleaning Rules:**
-- Removes all whitespace and spaces
-- Removes 'v' prefix (v1.30.9 → 1.30.9)
-- Replaces dots with underscores (1.30.9 → 1_30_9)
-- Replaces colons with underscores (if present)
-- Removes special characters
-
-**Benefits:**
-- ✅ No backup overwrites - each version is preserved
-- ✅ Easy identification of backup versions
-- ✅ Rollback capability to any previous version
-- ✅ Clean filename format (Windows compatible)
-
-**Manual Cleanup:** You can safely delete old backup files when no longer needed.
-
-## Environment Structure
-
-The script expects the following structure:
-```
-SCrawler_2025.9.1.0_x64/
-├── Environment/
-│   ├── yt-dlp.exe                    ← YouTube downloader
-│   ├── yt-dlp_backup.2025_09_26.exe  ← Versioned backup (created during update)
-│   ├── gallery-dl.exe                ← Gallery downloader
-│   ├── gallery-dl_backup.1_30_5.exe  ← Versioned backup (created during update)
-│   ├── ffmpeg.exe
-│   ├── ffplay.exe
-│   └── ffprobe.exe
-├── Update-SCrawler-Tools.ps1       ← Single self-contained script
-└── README.md                      ← This documentation
-```
-
-## Exit Codes
-
-- `0` - Success (up to date or update completed)
-- `1` - Error (file not found, download failed, etc.)
+A single PowerShell script that updates the two downloaders SCrawler relies on, **yt-dlp** and **gallery-dl**. It compares your installed versions with the latest official releases, asks before updating, and backs up the old version first.
 
 ## Requirements
 
-- Windows PowerShell 5.1 or later
-- Internet connection (for GitHub and Codeberg)
-- Write permissions to Environment folder
-- yt-dlp.exe must be executable
+- Windows PowerShell 5.1 or later (included with Windows 10 and 11)
+- An internet connection
+- Permission to write to SCrawler's `Environment` folder
+- `yt-dlp.exe` and/or `gallery-dl.exe` already in that folder; the script updates existing tools and does not install missing ones
+
+## Quick start
+
+1. Open [Update-SCrawler-Tools.ps1](Update-SCrawler-Tools.ps1) and click **Download raw file**.
+2. Put it in your SCrawler folder, next to `SCrawler.exe`. The folder can have any name.
+
+   ```
+   YourSCrawlerFolder/
+   ├── SCrawler.exe
+   ├── Update-SCrawler-Tools.ps1
+   └── Environment/
+       ├── yt-dlp.exe
+       └── gallery-dl.exe
+   ```
+
+3. Close SCrawler and any running downloads.
+4. Open PowerShell or Command Prompt in that folder and run:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File .\Update-SCrawler-Tools.ps1
+   ```
+
+5. Choose yt-dlp, gallery-dl or both from the menu, then answer `Y` to install an update.
+
+`-ExecutionPolicy Bypass` applies only to that one run. If your system already allows local scripts, you can run `.\Update-SCrawler-Tools.ps1` directly in PowerShell.
+
+You can also right-click the script and choose **Run with PowerShell**, but the window closes as soon as it finishes, so you may not see the result.
+
+## Options
+
+| Option | What it does |
+|--------|--------------|
+| `-Tool <name>` | Skips the menu. Use `yt-dlp`, `gallery-dl` or `both`. |
+| `-Force` | Installs available updates without asking. |
+| `-Quiet` | Hides normal output. Use it with `-Force`, otherwise the script can wait for an answer to a question you can't see. Without `-Tool`, it only updates yt-dlp. |
+| `-EnvironmentPath <path>` | Uses a specific `Environment` folder. |
+
+Without `-EnvironmentPath`, the script uses the `Environment` folder next to it. If there isn't one, it searches your user folders, Program Files and drives C: to F: for a SCrawler installation.
+
+```powershell
+# Update only gallery-dl
+.\Update-SCrawler-Tools.ps1 -Tool gallery-dl
+
+# Update both without being asked
+.\Update-SCrawler-Tools.ps1 -Tool both -Force
+
+# Use a SCrawler installation somewhere else
+.\Update-SCrawler-Tools.ps1 -EnvironmentPath "D:\SCrawler\Environment"
+```
+
+## Automation
+
+For a scheduled task or batch file, use the full path to the script:
+
+```
+powershell -ExecutionPolicy Bypass -File "C:\Path\To\SCrawler\Update-SCrawler-Tools.ps1" -Tool both -Force -Quiet
+```
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | Everything selected is up to date or was updated. |
+| `1` | Something failed, a tool was not found, or an update was declined. |
+
+## Updates and backups
+
+For each tool, the script:
+
+1. Compares the installed version with the latest release.
+2. Downloads the new version to a temporary folder and checks that it runs.
+3. Backs up the current version in the `Environment` folder.
+4. Installs the new version, retrying if a file is temporarily locked. If that fails, it keeps the old version and reports the error.
+
+Backups include the version number, for example `yt-dlp_backup.2025_09_26.exe` or `gallery-dl_backup.1_30_9.exe`. They are never removed automatically, so delete old ones when you no longer need them.
+
+To go back to an older version, close SCrawler, delete the current `yt-dlp.exe` or `gallery-dl.exe`, and rename the backup to that name.
 
 ## Troubleshooting
 
-### "Execution Policy" Error
-Run with `-ExecutionPolicy Bypass`
+**"Running scripts is disabled on this system"**
+Use the command in [Quick start](#quick-start), which includes `-ExecutionPolicy Bypass`.
 
-### "Environment folder not found"
-Make sure you're running the script from the SCrawler root directory, or use `-EnvironmentPath` parameter
+**"SCrawler installation not found"**
+Put the script next to `SCrawler.exe`, or use `-EnvironmentPath`.
 
-### "Download failed"
-Check your internet connection and try again. GitHub (yt-dlp) or Codeberg (gallery-dl) may be temporarily unavailable. If you have a copy of this script from before December 2026, get the current one: gallery-dl has moved to Codeberg, so older copies can no longer download it.
+**"The process cannot access the file because it is being used by another process"**
+Close SCrawler and any running downloads, then run the script again.
 
-### "The process cannot access the file because it is being used by another process"
-Close SCrawler and any running downloads, then run the script again. Your existing version is kept.
+**gallery-dl fails to download**
+Make sure you have the current version of this script. gallery-dl moved from GitHub to Codeberg, so copies from before December 2026 can no longer download it.
 
-### "File not a valid yt-dlp executable"
-The downloaded file may be corrupted. Try running the script again.
+**Other download errors, or "not a valid executable"**
+Check your connection and try again later. GitHub or Codeberg may be temporarily unavailable, or the download may have been incomplete.
 
-## Release Information
+## Download sources
 
-### yt-dlp (YouTube Downloader)
-- **Repository**: https://github.com/yt-dlp/yt-dlp
-- **Latest Release**: https://github.com/yt-dlp/yt-dlp/releases/latest
-- **Download URL**: https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe
-
-### gallery-dl (Gallery Downloader)
-- **Repository**: https://codeberg.org/mikf/gallery-dl
-- **Latest Release**: https://codeberg.org/mikf/gallery-dl/releases/latest
-- **Download URL**: https://codeberg.org/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe
-
----
-
-*This script was created to help maintain both yt-dlp and gallery-dl in the SCrawler environment. It automatically checks for updates and provides a safe way to upgrade both downloader tools.*
+| Tool | Project | Releases |
+|------|---------|----------|
+| yt-dlp | [GitHub](https://github.com/yt-dlp/yt-dlp) | [Latest release](https://github.com/yt-dlp/yt-dlp/releases/latest) |
+| gallery-dl | [Codeberg](https://codeberg.org/mikf/gallery-dl) | [Latest release](https://codeberg.org/mikf/gallery-dl/releases/latest) |
