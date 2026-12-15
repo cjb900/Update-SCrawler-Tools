@@ -28,14 +28,15 @@ $Tools = @{
     "yt-dlp" = @{
         "Name" = "yt-dlp"
         "Executable" = "yt-dlp.exe"
-        "GitHubRepo" = "yt-dlp/yt-dlp"
+        "ApiUrl" = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
         "DownloadUrl" = "https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe"
     }
     "gallery-dl" = @{
         "Name" = "gallery-dl"
         "Executable" = "gallery-dl.exe"
-        "GitHubRepo" = "mikf/gallery-dl"
-        "DownloadUrl" = "https://github.com/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe"
+        # gallery-dl moved to Codeberg; its GitHub releases no longer include the .exe
+        "ApiUrl" = "https://codeberg.org/api/v1/repos/mikf/gallery-dl/releases/latest"
+        "DownloadUrl" = "https://codeberg.org/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe"
     }
 }
 
@@ -175,22 +176,51 @@ function Get-CurrentVersion {
     }
 }
 
-# Function to get latest version from GitHub
+# Function to get latest version from the release API
 function Get-LatestVersion {
     param([string]$ToolName)
     
     $toolConfig = $Tools[$ToolName]
     
     try {
-        $apiUrl = "https://api.github.com/repos/$($toolConfig.GitHubRepo)/releases/latest"
+        $apiUrl = $toolConfig.ApiUrl
         $response = Invoke-RestMethod -Uri $apiUrl -Method Get -ErrorAction Stop
         
         return $response.tag_name
     }
     catch {
-        Write-ColorOutput "Error: Failed to fetch latest $ToolName version from GitHub - $($_.Exception.Message)" "Red"
+        Write-ColorOutput "Error: Failed to fetch latest $ToolName version - $($_.Exception.Message)" "Red"
         return $null
     }
+}
+
+# Function to put the new executable in place
+# Files can stay locked briefly after being run (antivirus scan, process still closing), so
+# retry for a while. Copies rather than moves: a failed move can delete the old executable.
+function Install-ToolFile {
+    param(
+        [string]$Source,
+        [string]$Destination,
+        [string]$Backup
+    )
+
+    $maxAttempts = 10
+    for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+        try {
+            Copy-Item $Source $Destination -Force -ErrorAction Stop
+            return
+        }
+        catch {
+            $copyError = $_
+            if ($attempt -lt $maxAttempts) { Start-Sleep -Seconds 1 }
+        }
+    }
+
+    # Could not install: make sure the old version is still there
+    if ($Backup -and (Test-Path $Backup)) {
+        try { Copy-Item $Backup $Destination -Force -ErrorAction Stop } catch { }  # fails if the old version is in use, i.e. still intact
+    }
+    throw "$($copyError.Exception.Message) Close SCrawler and any running downloads, then try again."
 }
 
 # Function to download and replace tool
@@ -254,16 +284,15 @@ function Update-Tool {
         }
         
         # Replace the old version
-        Move-Item $tempPath $toolPath -Force
-        
+        Install-ToolFile -Source $tempPath -Destination $toolPath -Backup $backupPath
+        Remove-Item $tempPath -Force -ErrorAction SilentlyContinue
+
         Write-ColorOutput "$ToolName successfully updated to version $LatestVersion" "Green"
         return $true
     }
     catch {
         Write-ColorOutput "Error: Failed to update $ToolName - $($_.Exception.Message)" "Red"
-        if (Test-Path $tempPath) {
-            Remove-Item $tempPath -Force
-        }
+        Remove-Item $tempPath -Force -ErrorAction SilentlyContinue
         return $false
     }
 }
@@ -290,7 +319,7 @@ function Update-SingleTool {
     Write-ColorOutput "Current version: $currentVersion" "White"
     
     # Get latest version
-    Write-ColorOutput "Fetching latest version from GitHub..." "Yellow"
+    Write-ColorOutput "Fetching latest version..." "Yellow"
     $latestVersion = Get-LatestVersion -ToolName $ToolName
     if (-not $latestVersion) {
         Write-ColorOutput "Failed to get latest $ToolName version" "Red"
@@ -301,7 +330,8 @@ function Update-SingleTool {
     Write-ColorOutput ""
     
     # Compare versions
-    if ($currentVersion -eq $latestVersion) {
+    # Ignore a leading 'v' (tag is v1.2.3, --version prints 1.2.3)
+    if (($currentVersion -replace '^v', '') -eq ($latestVersion -replace '^v', '')) {
         Write-ColorOutput "[OK] $ToolName is already up to date!" "Green"
         return $true
     } else {

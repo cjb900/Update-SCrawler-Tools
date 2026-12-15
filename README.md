@@ -4,27 +4,17 @@ This script updates both **yt-dlp** (YouTube downloader) and **gallery-dl** (gal
 
 ## 🌟 Key Features
 
-- **Dual Tool Support**: Updates both yt-dlp and gallery-dl from their official GitHub releases
+- **Dual Tool Support**: Updates both yt-dlp and gallery-dl from their official releases (yt-dlp on GitHub, gallery-dl on Codeberg)
 - **Interactive Menu**: Choose which tool to update or update both at once
 - **Local Operation**: Works from within the SCrawler directory
 - **Auto-Detection**: Finds Environment folder automatically when run from SCrawler directory
-- **Versioned Backups**: Creates timestamped backups before updating
+- **Versioned Backups**: Creates version-named backups before updating
 - **Safe Updates**: Validates downloads before replacing executables
 
 ## Files Included
 
 - `Update-SCrawler-Tools.ps1` - Self-contained PowerShell script (single file solution)
-- `README-Update-SCrawler-Tools.md` - This documentation
-
-## Current Status
-
-✅ **yt-dlp is up to date!**
-- Current version: 2025.09.26
-- Latest version: 2025.09.26
-
-🔄 **gallery-dl update available!**
-- Current version: 1.30.5
-- Latest version: v1.30.9
+- `README.md` - This documentation
 
 ## 📁 Installation Requirements
 
@@ -179,7 +169,7 @@ if ($LASTEXITCODE -eq 0) {
 
 - ✅ **Dual Tool Support**: Updates both yt-dlp and gallery-dl
 - ✅ **Interactive Menu**: Choose which tool to update
-- ✅ **Version Checking**: Compares current version with latest GitHub release
+- ✅ **Version Checking**: Compares current version with the latest official release
 - ✅ **Safe Updates**: Creates backup before replacing the executable
 - ✅ **Validation**: Tests downloaded file before replacement
 - ✅ **Error Handling**: Comprehensive error messages and rollback
@@ -193,23 +183,23 @@ if ($LASTEXITCODE -eq 0) {
 2. **Shows Menu**: Interactive selection of tool to update (or runs directly if -Tool specified)
 3. **Checks Environment**: Verifies the Environment folder exists
 4. **Gets Current Version**: Runs `--version` on the selected tool
-5. **Fetches Latest**: Queries GitHub API for the latest release version
+5. **Fetches Latest**: Queries the GitHub API (yt-dlp) or Codeberg API (gallery-dl) for the latest release
 6. **Compares**: Determines if an update is needed
 7. **Updates (if needed)**:
-   - Downloads latest executable from GitHub
+   - Downloads the latest executable from GitHub (yt-dlp) or Codeberg (gallery-dl)
    - Tests the downloaded file
    - Creates backup of current version
-   - Replaces with new version
+   - Replaces with new version, retrying if a file is temporarily locked
    - Reports success/failure
 
 ## Safety Features
 
 - **Versioned Backups**: Current versions are backed up as `tool_backup.version.exe`
-  - Examples: `yt-dlp_backup.2025.09.26.exe`, `gallery-dl_backup.1_30_9.exe`
+  - Examples: `yt-dlp_backup.2025_09_26.exe`, `gallery-dl_backup.1_30_9.exe`
   - Version numbers are cleaned for filenames (dots become underscores, 'v' prefix removed)
 - **Multiple Backup Retention**: Each update creates a new backup, preserving previous versions
 - **File Validation**: Downloaded files are tested before replacement
-- **Error Recovery**: Temporary files are cleaned up on failure
+- **Error Recovery**: If the new version cannot be installed, the old one is kept and the failure is reported; temporary files are cleaned up
 - **User Confirmation**: Interactive prompt before updating (unless forced)
 - **Tool Isolation**: Each tool is updated independently
 
@@ -218,8 +208,8 @@ if ($LASTEXITCODE -eq 0) {
 The script creates versioned backups to preserve previous versions:
 
 **Backup Naming Convention:**
-- `yt-dlp_backup.YYYY.MM.DD.exe` (e.g., `yt-dlp_backup.2025.09.26.exe`)
-- `gallery-dl_backup.X.Y.Z.exe` (e.g., `gallery-dl_backup.1_30_9.exe`)
+- `yt-dlp_backup.YYYY_MM_DD.exe` (e.g., `yt-dlp_backup.2025_09_26.exe`)
+- `gallery-dl_backup.X_Y_Z.exe` (e.g., `gallery-dl_backup.1_30_9.exe`)
 
 **Version Cleaning Rules:**
 - Removes all whitespace and spaces
@@ -243,14 +233,14 @@ The script expects the following structure:
 SCrawler_2025.9.1.0_x64/
 ├── Environment/
 │   ├── yt-dlp.exe                    ← YouTube downloader
-│   ├── yt-dlp_backup.2025.09.26.exe  ← Versioned backup (created during update)
+│   ├── yt-dlp_backup.2025_09_26.exe  ← Versioned backup (created during update)
 │   ├── gallery-dl.exe                ← Gallery downloader
-│   ├── gallery-dl_backup.1.30.5.exe  ← Versioned backup (created during update)
+│   ├── gallery-dl_backup.1_30_5.exe  ← Versioned backup (created during update)
 │   ├── ffmpeg.exe
 │   ├── ffplay.exe
 │   └── ffprobe.exe
 ├── Update-SCrawler-Tools.ps1       ← Single self-contained script
-└── README-Update-SCrawler-Tools.md ← This documentation
+└── README.md                      ← This documentation
 ```
 
 ## Exit Codes
@@ -261,25 +251,28 @@ SCrawler_2025.9.1.0_x64/
 ## Requirements
 
 - Windows PowerShell 5.1 or later
-- Internet connection (for GitHub API and downloads)
+- Internet connection (for GitHub and Codeberg)
 - Write permissions to Environment folder
 - yt-dlp.exe must be executable
 
 ## Troubleshooting
 
 ### "Execution Policy" Error
-Use the batch file wrapper or run with `-ExecutionPolicy Bypass`
+Run with `-ExecutionPolicy Bypass`
 
 ### "Environment folder not found"
 Make sure you're running the script from the SCrawler root directory, or use `-EnvironmentPath` parameter
 
 ### "Download failed"
-Check your internet connection and try again. GitHub may be temporarily unavailable.
+Check your internet connection and try again. GitHub (yt-dlp) or Codeberg (gallery-dl) may be temporarily unavailable. If you have a copy of this script from before December 2026, get the current one: gallery-dl has moved to Codeberg, so older copies can no longer download it.
+
+### "The process cannot access the file because it is being used by another process"
+Close SCrawler and any running downloads, then run the script again. Your existing version is kept.
 
 ### "File not a valid yt-dlp executable"
 The downloaded file may be corrupted. Try running the script again.
 
-## GitHub Release Information
+## Release Information
 
 ### yt-dlp (YouTube Downloader)
 - **Repository**: https://github.com/yt-dlp/yt-dlp
@@ -287,9 +280,9 @@ The downloaded file may be corrupted. Try running the script again.
 - **Download URL**: https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe
 
 ### gallery-dl (Gallery Downloader)
-- **Repository**: https://github.com/mikf/gallery-dl
-- **Latest Release**: https://github.com/mikf/gallery-dl/releases/latest
-- **Download URL**: https://github.com/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe
+- **Repository**: https://codeberg.org/mikf/gallery-dl
+- **Latest Release**: https://codeberg.org/mikf/gallery-dl/releases/latest
+- **Download URL**: https://codeberg.org/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe
 
 ---
 
