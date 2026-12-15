@@ -11,7 +11,7 @@ A single PowerShell script that updates the two downloaders SCrawler relies on, 
 
 ## Quick start
 
-1. Open [Update-SCrawler-Tools.ps1](Update-SCrawler-Tools.ps1) and click **Download raw file**.
+1. Download [Update-SCrawler-Tools.ps1](https://github.com/cjb900/Update-SCrawler-Tools/releases/latest/download/Update-SCrawler-Tools.ps1) from the [latest release](https://github.com/cjb900/Update-SCrawler-Tools/releases/latest).
 2. Put it in your SCrawler folder, next to `SCrawler.exe`. The folder can have any name.
 
    ```
