@@ -30,6 +30,7 @@ $Tools = @{
         "Executable" = "yt-dlp.exe"
         "ApiUrl" = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
         "DownloadUrl" = "https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe"
+        "ChecksumUrl" = "https://github.com/yt-dlp/yt-dlp/releases/download/{version}/SHA2-256SUMS"
     }
     "gallery-dl" = @{
         "Name" = "gallery-dl"
@@ -37,6 +38,7 @@ $Tools = @{
         # gallery-dl moved to Codeberg; its GitHub releases no longer include the .exe
         "ApiUrl" = "https://codeberg.org/api/v1/repos/mikf/gallery-dl/releases/latest"
         "DownloadUrl" = "https://codeberg.org/mikf/gallery-dl/releases/download/{version}/gallery-dl.exe"
+        "ChecksumUrl" = "https://codeberg.org/mikf/gallery-dl/releases/download/{version}/SHA256SUMS"
     }
 }
 
@@ -111,6 +113,36 @@ function Write-ColorOutput {
     if (-not $Quiet) {
         Write-Host $Message -ForegroundColor $Color
     }
+}
+
+# Function to check whether the window will close as soon as the script ends
+# True when File Explorer started this script ("Run with PowerShell" or a shortcut), false in
+# an open terminal, a batch file or a scheduled task.
+function Test-WindowWillClose {
+    if ($Quiet -or $Host.Name -ne "ConsoleHost" -or [Console]::IsInputRedirected) { return $false }
+    
+    # A terminal opened from the Start menu also belongs to Explorer, but was not started with this script
+    $scriptName = Split-Path -Leaf $PSCommandPath
+    if ([Environment]::CommandLine.IndexOf($scriptName, [StringComparison]::OrdinalIgnoreCase) -lt 0) { return $false }
+    
+    try {
+        $parentId = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -ErrorAction Stop).ParentProcessId
+        return (Get-Process -Id $parentId -ErrorAction Stop).ProcessName -eq "explorer"
+    }
+    catch {
+        return $false
+    }
+}
+
+# Function to end the script, keeping the window open if the result would otherwise be lost
+function Exit-Script {
+    param([int]$ExitCode)
+    
+    if (Test-WindowWillClose) {
+        Write-Host ""
+        $null = Read-Host "Press Enter to close this window"
+    }
+    exit $ExitCode
 }
 
 # Function to show interactive menu
@@ -194,6 +226,40 @@ function Get-LatestVersion {
     }
 }
 
+# Function to check a download against the SHA-256 checksum published with the release
+# Throws if the checksum is missing or different, so an unverified file is never run.
+function Confirm-Checksum {
+    param(
+        [string]$Path,
+        [string]$ChecksumUrl,
+        [string]$FileName
+    )
+    
+    $checksumPath = "$Path.sha256"
+    try {
+        Invoke-WebRequest -Uri $ChecksumUrl -OutFile $checksumPath -UseBasicParsing -ErrorAction Stop
+        $pattern = "^([0-9a-fA-F]{64})\s+\*?$([regex]::Escape($FileName))\s*$"
+        $expected = Get-Content $checksumPath -ErrorAction Stop |
+            ForEach-Object { if ($_ -match $pattern) { $Matches[1] } } |
+            Select-Object -First 1
+    }
+    catch {
+        throw "Could not get the official checksum, so the download was not installed. $($_.Exception.Message)"
+    }
+    finally {
+        Remove-Item $checksumPath -Force -ErrorAction SilentlyContinue
+    }
+    
+    if (-not $expected) {
+        throw "No official checksum was found for $FileName, so the download was not installed."
+    }
+    
+    $actual = (Get-FileHash $Path -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($actual -ne $expected) {
+        throw "The download does not match the official checksum, so it was not installed. Expected $expected but got $actual."
+    }
+}
+
 # Function to put the new executable in place
 # Files can stay locked briefly after being run (antivirus scan, process still closing), so
 # retry for a while. Copies rather than moves: a failed move can delete the old executable.
@@ -234,19 +300,25 @@ function Update-Tool {
     $toolConfig = $Tools[$ToolName]
     $toolPath = Join-Path $EnvironmentPath $toolConfig.Executable
     $downloadUrl = $toolConfig.DownloadUrl -replace "\{version\}", $LatestVersion
+    $checksumUrl = $toolConfig.ChecksumUrl -replace "\{version\}", $LatestVersion
     $tempPath = Join-Path $env:TEMP "$($ToolName)_new.exe"
     
     try {
         Write-ColorOutput "Downloading $ToolName version $LatestVersion..." "Yellow"
         
         # Download the new version
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $tempPath -ErrorAction Stop
+        Invoke-WebRequest -Uri $downloadUrl -OutFile $tempPath -UseBasicParsing -ErrorAction Stop
         
         # Verify the download
         if (-not (Test-Path $tempPath)) {
             Write-ColorOutput "Error: Download failed" "Red"
             return $false
         }
+        
+        # Check it is the official file before running it
+        Write-ColorOutput "Verifying checksum..." "Yellow"
+        Confirm-Checksum -Path $tempPath -ChecksumUrl $checksumUrl -FileName $toolConfig.Executable
+        Write-ColorOutput "Checksum OK" "Green"
         
         # Test the new executable
         Write-ColorOutput "Testing new version..." "Yellow"
@@ -375,7 +447,7 @@ function Main {
         Write-ColorOutput "Error: SCrawler installation not found!" "Red"
         Write-ColorOutput ""
         Write-ColorOutput "The script searched for SCrawler in these locations:" "Yellow"
-        Write-ColorOutput "  • Script directory: $(Split-Path -Parent $MyInvocation.MyCommand.Path)" "Gray"
+        Write-ColorOutput "  • Script directory: $PSScriptRoot" "Gray"
         Write-ColorOutput "  • User profile and subfolders (Downloads, Desktop, Documents)" "Gray"
         Write-ColorOutput "  • Program Files directories" "Gray"
         Write-ColorOutput "  • Root drives (C:\, D:\, E:\, F:\)" "Gray"
@@ -387,7 +459,7 @@ function Main {
         Write-ColorOutput "To fix this, either:" "Yellow"
         Write-ColorOutput "  1. Move this script to your SCrawler directory, or" "White"
         Write-ColorOutput "  2. Run with: .\Update-SCrawler-Tools.ps1 -EnvironmentPath `"C:\Path\To\SCrawler\Environment`"" "White"
-        exit 1
+        Exit-Script 1
     }
     
     # Update the selected tool(s)
@@ -402,20 +474,13 @@ function Main {
     if ($success) {
         Write-ColorOutput ""
         Write-ColorOutput "All requested updates completed!" "Green"
-        exit 0
+        Exit-Script 0
     } else {
         Write-ColorOutput ""
         Write-ColorOutput "Some updates failed or were cancelled." "Yellow"
-        exit 1
+        Exit-Script 1
     }
 }
 
 # Run the main function
 Main
-
-# Pause at the end if script was run directly (not piped or redirected)
-if ($Host.Name -eq "ConsoleHost" -and -not $Quiet) {
-    Write-Host ""
-    Write-Host "Press any key to exit..." -ForegroundColor Gray
-    $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
-}
